@@ -47,10 +47,23 @@ services:
       User2Seed__Password: ${USER2_PASSWORD}
       User3Seed__Email: ${USER3_EMAIL}
       User3Seed__Password: ${USER3_PASSWORD}
+      Email__Host: ${EMAIL_HOST}
+      Email__Port: ${EMAIL_PORT}
+      Email__SecurityType: ${EMAIL_SECURITY_TYPE}
+      Email__Username: ${EMAIL_USERNAME}
+      Email__Password: ${EMAIL_PASSWORD}
+      Email__FromAddress: ${EMAIL_FROM_ADDRESS}
+      Email__FromName: ${EMAIL_FROM_NAME}
       Database__ApplyMigrationsOnStartup: "true"
     depends_on:
       db:
         condition: service_healthy
+  
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "8025:8025"   # web inbox: http://localhost:8025
+      - "1025:1025"   # SMTP: where the API sends email
 
   frontend:
     build:
