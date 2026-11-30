@@ -76,6 +76,7 @@ namespace Capstone.Identity.API.Data.Seeding
                     }
 
                     user = created.Data!;
+                    user.EmailConfirmed = true;
                 }
 
                 if (!await userManager.IsInRoleAsync(user, Roles.Admin))
@@ -125,6 +126,7 @@ namespace Capstone.Identity.API.Data.Seeding
                     }
 
                     user = created.Data!;
+                    user.EmailConfirmed = true;
                 }
 
                 if (!await userManager.IsInRoleAsync(user, Roles.Instructor))
@@ -178,6 +180,7 @@ namespace Capstone.Identity.API.Data.Seeding
                     }
 
                     user = created.Data!;
+                    user.EmailConfirmed = true;
                 }
 
                 if (!await userManager.IsInRoleAsync(user, Roles.RegularUser))
