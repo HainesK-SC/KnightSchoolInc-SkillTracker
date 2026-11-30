@@ -52,6 +52,11 @@ namespace Capstone.Identity.API
             // Registering and Configuring Identity
             builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
             {
+                options.Password.RequiredLength = 10;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireDigit = true;
+                options.Password.RequireNonAlphanumeric = true;
                 options.SignIn.RequireConfirmedAccount = true;
                 options.User.RequireUniqueEmail = false; // this is done for null dummy accounts not throwing errors
                 options.Lockout.MaxFailedAccessAttempts = 5;
