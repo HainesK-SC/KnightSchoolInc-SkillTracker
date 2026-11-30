@@ -1,5 +1,6 @@
 using Capstone.Identity.API.Auth;
 using Capstone.Identity.API.Common;
+using Capstone.Identity.API.Config;
 using Capstone.Identity.API.Data;
 using Capstone.Identity.API.Data.Seeding;
 using Capstone.Identity.API.Mail;
@@ -105,6 +106,11 @@ namespace Capstone.Identity.API
                     .Build();
             });
 
+            builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+            {
+                options.TokenLifespan = TimeSpan.FromMinutes(15);
+            });
+
             // Defining CORS policy
             const string FrontendCorsPolicy = "Frontend";
 
@@ -158,6 +164,12 @@ namespace Capstone.Identity.API
                 .ValidateOnStart();
 
             builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+
+            builder.Services
+                .AddOptions<AppOptions>()
+                .Bind(builder.Configuration.GetSection(AppOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
 
             var app = builder.Build();
 
