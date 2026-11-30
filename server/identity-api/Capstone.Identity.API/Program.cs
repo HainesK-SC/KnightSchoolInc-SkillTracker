@@ -2,6 +2,7 @@ using Capstone.Identity.API.Auth;
 using Capstone.Identity.API.Common;
 using Capstone.Identity.API.Data;
 using Capstone.Identity.API.Data.Seeding;
+using Capstone.Identity.API.Mail;
 using Capstone.Identity.API.Models;
 using Capstone.Identity.API.Repositories;
 using Capstone.Identity.API.Services;
@@ -149,6 +150,14 @@ namespace Capstone.Identity.API
             builder.Services.AddScoped<IEventEnrollmentService, EventEnrollmentService>();
             builder.Services.AddScoped<IEventSkillProgressService, EventSkillProgressService>();
             builder.Services.AddScoped<IPlaceholderService, PlaceholderService>();
+
+            builder.Services
+                .AddOptions<EmailOptions>()
+                .Bind(builder.Configuration.GetSection(EmailOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
+            builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 
             var app = builder.Build();
 
