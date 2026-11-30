@@ -54,6 +54,7 @@ services:
       Email__Password: ${EMAIL_PASSWORD}
       Email__FromAddress: ${EMAIL_FROM_ADDRESS}
       Email__FromName: ${EMAIL_FROM_NAME}
+      App__FrontEndBaseUrl: ${FRONTEND_BASE_URL}
       Database__ApplyMigrationsOnStartup: "true"
     depends_on:
       db:
