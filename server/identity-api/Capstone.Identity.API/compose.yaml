@@ -47,6 +47,18 @@ services:
       User2Seed__Password: ${USER2_PASSWORD}
       User3Seed__Email: ${USER3_EMAIL}
       User3Seed__Password: ${USER3_PASSWORD}
+      PendingActivation1__Email: ${PENDING_ACTIVATION1_EMAIL}
+      PendingActivation1__Password: ${PENDING_ACTIVATION1_PASSWORD}
+      PendingActivation2__Email: ${PENDING_ACTIVATION2_EMAIL}
+      PendingActivation2__Password: ${PENDING_ACTIVATION2_PASSWORD}
+      PendingActivation3__Email: ${PENDING_ACTIVATION3_EMAIL}
+      PendingActivation3__Password: ${PENDING_ACTIVATION3_PASSWORD}
+      Placeholder1__Email: ${PLACEHOLDER1_EMAIL}
+      Placeholer1__Password: ${PLACEHOLDER1_PASSWORD}
+      Placeholder2__Email: ${PLACEHOLDER2_EMAIL}
+      Placeholer2__Password: ${PLACEHOLDER2_PASSWORD}
+      Placeholder3__Email: ${PLACEHOLDER3_EMAIL}
+      Placeholer3__Password: ${PLACEHOLDER3_PASSWORD}
       Email__Host: ${EMAIL_HOST}
       Email__Port: ${EMAIL_PORT}
       Email__SecurityType: ${EMAIL_SECURITY_TYPE}
