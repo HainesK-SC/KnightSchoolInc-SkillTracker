@@ -18,6 +18,8 @@ namespace Capstone.Identity.API.Data.Seeding
             await SeedAdminAsync(provider, logger);
             await SeedInstructorAsync(provider, logger);
             await SeedRegularUsersAsync(provider, logger);
+            await SeedPendingActivationsAsync(provider, logger);
+            await SeedPlaceholdersAsync(provider, logger);
         }
 
         private static async Task SeedRolesAsync(IServiceProvider provider, ILogger logger)
@@ -196,6 +198,113 @@ namespace Capstone.Identity.API.Data.Seeding
                 }
             }
 
+        }
+
+        private static async Task SeedPendingActivationsAsync(IServiceProvider provider, ILogger logger)
+        {
+            for (int i = 1; i <= 3; i++)
+            {
+                var userEmailString = $"PendingActivation{i}:Email";
+                var userPasswordString = $"PendingActivation{i}:Password";
+                var userFirstNameString = $"Pending";
+                var userLastNameString = $"Activation{i}";
+
+                var config = provider.GetRequiredService<IConfiguration>();
+                var email = config[userEmailString];
+                var password = config[userPasswordString];
+
+                if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+                {
+                    logger.LogInformation($"User{i} seed skipped: User{i}Seed is not configured.");
+                    return;
+                }
+
+                var userManager = provider.GetRequiredService<UserManager<ApplicationUser>>();
+                var user = await userManager.FindByEmailAsync(email);
+
+                if (user is null)
+                {
+                    var userService = provider.GetRequiredService<IApplicationUserService>();
+                    var created = await userService.CreateUserWithProfileAsync(
+                        email,
+                        password,
+                        config[userFirstNameString] ?? "Pending",
+                        config[userLastNameString] ?? $"Activation{i}");
+
+                    if (!created.Succeeded)
+                    {
+                        throw new InvalidOperationException($"PendingActivation{i} seed failed: {created.Error}");
+                    }
+
+                    user = created.Data!;
+                    user.EmailConfirmed = false;
+                }
+
+                if (!await userManager.IsInRoleAsync(user, Roles.RegularUser))
+                {
+                    var result = await userManager.AddToRoleAsync(user, Roles.RegularUser);
+                    if (!result.Succeeded)
+                    {
+                        throw new InvalidOperationException(
+                            $"Failed to grant REGULAR_USER role: {string.Join(" ", result.Errors.Select(e => e.Description))}");
+                    }
+
+                    logger.LogInformation("Granted REGULAR_USER role to user {UserId}, {UserEmail}.", user.Id, user.Email);
+                }
+            }
+
+            private static async Task SeedPlaceholdersAsync(IServiceProvider provider, ILogger logger)
+        {
+            for (int i = 1; i <= 3; i++)
+            {
+                var userEmailString = $"Placeholder{i}:Email";
+                var userPasswordString = $"Placeholder{i}:Password";
+                var userFirstNameString = $"Place";
+                var userLastNameString = $"Holder{i}";
+
+                var config = provider.GetRequiredService<IConfiguration>();
+                var email = config[userEmailString];
+                var password = config[userPasswordString];
+
+                if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+                {
+                    logger.LogInformation($"Placehodler{i} seed skipped: Placeholder{i}Seed is not configured.");
+                    return;
+                }
+
+                var userManager = provider.GetRequiredService<UserManager<ApplicationUser>>();
+                var user = await userManager.FindByEmailAsync(email);
+
+                if (user is null)
+                {
+                    var userService = provider.GetRequiredService<IApplicationUserService>();
+                    var created = await userService.CreateUserWithProfileAsync(
+                        email,
+                        password,
+                        config[userFirstNameString] ?? "Place",
+                        config[userLastNameString] ?? $"Holder{i}");
+
+                    if (!created.Succeeded)
+                    {
+                        throw new InvalidOperationException($"Placeholder{i} seed failed: {created.Error}");
+                    }
+
+                    user = created.Data!;
+                    user.EmailConfirmed = false;
+                }
+
+                if (!await userManager.IsInRoleAsync(user, Roles.RegularUser))
+                {
+                    var result = await userManager.AddToRoleAsync(user, Roles.RegularUser);
+                    if (!result.Succeeded)
+                    {
+                        throw new InvalidOperationException(
+                            $"Failed to grant REGULAR_USER role: {string.Join(" ", result.Errors.Select(e => e.Description))}");
+                    }
+
+                    logger.LogInformation("Granted REGULAR_USER role to user {UserId}, {UserEmail}.", user.Id, user.Email);
+                }
+            }
         }
     }
 }
