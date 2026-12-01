@@ -176,6 +176,8 @@ namespace Capstone.Identity.API
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
 
+            builder.Services.AddSingleton<EmailTemplates>();
+
             var app = builder.Build();
 
             // Applying database migrations
