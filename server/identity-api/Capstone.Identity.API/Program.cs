@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 
 namespace Capstone.Identity.API
 { 
@@ -178,6 +179,31 @@ namespace Capstone.Identity.API
 
             builder.Services.AddSingleton<EmailTemplates>();
 
+            // Rate-limiting for email sending based on IP
+            // This was completely at the behest of AI when it reviewed my code.
+
+            builder.Services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+                // Up to 5 email-sending requests per IP address every 15 minutes
+                options.AddPolicy("email-sending", httpContext =>
+                {
+                    var clientIp = "unknown";
+                    if (httpContext.Connection.RemoteIpAddress is not null)
+                    {
+                        clientIp = httpContext.Connection.RemoteIpAddress.ToString();
+                    }
+
+                    return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 5,
+                        Window = TimeSpan.FromMinutes(15),
+                        QueueLimit = 0
+                    });
+                });
+            });
+
             var app = builder.Build();
 
             // Applying database migrations
@@ -198,6 +224,8 @@ namespace Capstone.Identity.API
             app.UseCors(FrontendCorsPolicy);
             app.UseAuthentication();
             app.UseAuthorization();
+
+            app.UseRateLimiter();
 
             app.MapControllers();
 
