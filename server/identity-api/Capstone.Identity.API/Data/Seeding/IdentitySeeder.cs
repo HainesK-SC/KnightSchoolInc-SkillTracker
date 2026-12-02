@@ -252,8 +252,9 @@ namespace Capstone.Identity.API.Data.Seeding
                     logger.LogInformation("Granted REGULAR_USER role to user {UserId}, {UserEmail}.", user.Id, user.Email);
                 }
             }
+        }
 
-            private static async Task SeedPlaceholdersAsync(IServiceProvider provider, ILogger logger)
+        private static async Task SeedPlaceholdersAsync(IServiceProvider provider, ILogger logger)
         {
             for (int i = 1; i <= 3; i++)
             {
