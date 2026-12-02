@@ -10,6 +10,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Mail2\**" />
+    <Content Remove="Mail2\**" />
+    <EmbeddedResource Remove="Mail2\**" />
+    <None Remove="Mail2\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MailKit" Version="5.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.12" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
@@ -25,6 +33,7 @@
 
   <ItemGroup>
     <Folder Include="Documents\" />
+    <Folder Include="NewFolder\" />
   </ItemGroup>
 
 </Project>
