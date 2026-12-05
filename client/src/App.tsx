@@ -26,6 +26,9 @@ import AdminEventDetailsPage from "./pages/AdminEventDetailsPage";
 import InstructorEventsPage from "./pages/InstructorEventsPage";
 import InstructorEventDetailsPage from "./pages/InstructorEventDetailsPage";
 import AdminLinkParticipantPage from "./pages/AdminLinkParticipantPage";
+import ConfirmEmailPage from "./pages/ConfirmEmailPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 
 function App() {
   return (
@@ -35,7 +38,10 @@ function App() {
 
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegistrationPage />} />
-
+        <Route path="/confirm-email" element={<ConfirmEmailPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        
         <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/skill-tree" element={<SkillTreePage />} />
