@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 
 import { ApiError } from "../api/apiClient";
 import { registerUser } from "../api/authApi";
@@ -7,16 +7,15 @@ import mainLogo from "../assets/branding/main-logo.svg";
 import "./LoginPage.css";
 
 function RegistrationPage() {
-  const navigate = useNavigate();
-
   const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
 
     const form = new FormData(event.currentTarget);
-
     const firstName = String(form.get("firstName") ?? "").trim();
     const lastName = String(form.get("lastName") ?? "").trim();
     const email = String(form.get("email") ?? "").trim();
@@ -47,24 +46,20 @@ function RegistrationPage() {
     setIsSubmitting(true);
 
     try {
-      await registerUser({
+      const result = await registerUser({
         firstName,
         lastName,
         email,
         password,
       });
 
-      navigate("/profile", {
-        replace: true,
-      });
+      setSuccessMessage(result.message);
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage(
-          "Something unexpected happened. Please try again.",
-        );
-      }
+      setErrorMessage(
+        error instanceof ApiError
+          ? error.message
+          : "Something unexpected happened. Please try again.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -90,117 +85,126 @@ function RegistrationPage() {
           <p className="auth-eyebrow">Participant portal</p>
 
           <h1 className="auth-title" id="registration-title">
-            Create account
+            {successMessage !== null ? "Check your email" : "Create account"}
           </h1>
 
-          <p className="auth-description">
-            Enter your information to create your Knight School account.
-          </p>
-
-          <form className="auth-form" onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label className="form-label" htmlFor="firstName">
-                First name
-              </label>
-
-              <input
-                className="form-input"
-                id="firstName"
-                name="firstName"
-                type="text"
-                autoComplete="given-name"
-                maxLength={50}
-                disabled={isSubmitting}
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label" htmlFor="lastName">
-                Last name
-              </label>
-
-              <input
-                className="form-input"
-                id="lastName"
-                name="lastName"
-                type="text"
-                autoComplete="family-name"
-                maxLength={50}
-                disabled={isSubmitting}
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label" htmlFor="registrationEmail">
-                Email address
-              </label>
-
-              <input
-                className="form-input"
-                id="registrationEmail"
-                name="email"
-                type="email"
-                autoComplete="email"
-                maxLength={256}
-                disabled={isSubmitting}
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label" htmlFor="registrationPassword">
-                Password
-              </label>
-
-              <input
-                className="form-input"
-                id="registrationPassword"
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                disabled={isSubmitting}
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label" htmlFor="confirmPassword">
-                Confirm password
-              </label>
-
-              <input
-                className="form-input"
-                id="confirmPassword"
-                name="confirmPassword"
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                disabled={isSubmitting}
-                required
-              />
-            </div>
-
-            <button
-              className="auth-submit"
-              type="submit"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? "Creating account..." : "Create account"}
-            </button>
-
-            {errorMessage && (
-              <p className="auth-status" role="alert">
-                {errorMessage}
+          {successMessage !== null ? (
+            <>
+              <p className="auth-description" role="status">
+                {successMessage}
               </p>
-            )}
-          </form>
 
-          <p className="auth-register">
-            Already have an account? <Link to="/login">Sign in</Link>
-          </p>
+              <p className="auth-register">
+                <Link to="/login">Back to sign in</Link>
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="auth-description">
+                Enter your information to create your Knight School account.
+              </p>
+
+              <form className="auth-form" onSubmit={handleSubmit}>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="firstName">
+                    First name
+                  </label>
+                  <input
+                    className="form-input"
+                    id="firstName"
+                    name="firstName"
+                    type="text"
+                    autoComplete="given-name"
+                    maxLength={50}
+                    disabled={isSubmitting}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label" htmlFor="lastName">
+                    Last name
+                  </label>
+                  <input
+                    className="form-input"
+                    id="lastName"
+                    name="lastName"
+                    type="text"
+                    autoComplete="family-name"
+                    maxLength={50}
+                    disabled={isSubmitting}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label" htmlFor="registrationEmail">
+                    Email address
+                  </label>
+                  <input
+                    className="form-input"
+                    id="registrationEmail"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    maxLength={256}
+                    disabled={isSubmitting}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label" htmlFor="registrationPassword">
+                    Password
+                  </label>
+                  <input
+                    className="form-input"
+                    id="registrationPassword"
+                    name="password"
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={8}
+                    disabled={isSubmitting}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label" htmlFor="confirmPassword">
+                    Confirm password
+                  </label>
+                  <input
+                    className="form-input"
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={8}
+                    disabled={isSubmitting}
+                    required
+                  />
+                </div>
+
+                <button
+                  className="auth-submit"
+                  type="submit"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? "Creating account…" : "Create account"}
+                </button>
+
+                {errorMessage && (
+                  <p className="auth-status" role="alert">
+                    {errorMessage}
+                  </p>
+                )}
+              </form>
+
+              <p className="auth-register">
+                Already have an account? <Link to="/login">Sign in</Link>
+              </p>
+            </>
+          )}
         </div>
       </section>
     </main>

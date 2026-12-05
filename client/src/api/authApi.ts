@@ -30,7 +30,7 @@ export function loginUser(request: LoginRequest) {
 }
 
 export function registerUser(request: RegisterRequest) {
-  return apiRequest<CurrentUser>("/api/auth/register", {
+  return apiRequest<{ message: string }>("/api/auth/register", {
     method: "POST",
     body: JSON.stringify(request),
   });
