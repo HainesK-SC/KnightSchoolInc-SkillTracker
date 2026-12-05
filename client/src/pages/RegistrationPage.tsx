@@ -95,6 +95,11 @@ function RegistrationPage() {
               </p>
 
               <p className="auth-register">
+              Didn’t get the email?{" "}
+              <Link to="/resend-confirmation">Resend confirmation email</Link>
+              </p>
+
+              <p className="auth-register">
                 <Link to="/login">Back to sign in</Link>
               </p>
             </>

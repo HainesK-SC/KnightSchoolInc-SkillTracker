@@ -130,6 +130,10 @@ function LoginPage() {
               <Link to="/forgot-password">Forgot password?</Link>
             </p>
 
+            <p className="auth-register">
+              <Link to="/resend-confirmation">Resend confirmation email</Link>
+            </p>
+
             <button
               className="auth-submit"
               type="submit"

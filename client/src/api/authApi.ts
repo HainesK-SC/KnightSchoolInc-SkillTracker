@@ -70,3 +70,10 @@ export function resetPassword(request: {
     body: JSON.stringify(request),
   });
 }
+
+export function resendConfirmation(email: string) {
+  return apiRequest<{ message: string }>("/api/auth/resend-confirmation", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}

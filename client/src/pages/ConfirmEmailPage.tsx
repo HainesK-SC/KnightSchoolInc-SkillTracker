@@ -89,8 +89,18 @@ export default function ConfirmEmailPage() {
             </form>
           )}
 
+          {!isConfirmed && (
+            <p className="auth-register">
+              <Link to="/resend-confirmation">
+                Request a new confirmation link
+              </Link>
+            </p>
+          )}
+
           <p className="auth-register">
-            <Link to="/login">{isConfirmed ? "Sign in" : "Back to sign in"}</Link>
+            <Link to="/login">
+              {isConfirmed ? "Sign in" : "Back to sign in"}
+            </Link>
           </p>
         </div>
       </section>
