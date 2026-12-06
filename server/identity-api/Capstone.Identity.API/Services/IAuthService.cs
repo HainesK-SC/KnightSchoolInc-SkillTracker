@@ -2,6 +2,7 @@
 using Capstone.Identity.API.Common;
 using Capstone.Identity.API.Dtos.Auth;
 using Capstone.Identity.API.Dtos.Request;
+using Capstone.Identity.API.Models;
 
 namespace Capstone.Identity.API.Services
 {
@@ -14,5 +15,6 @@ namespace Capstone.Identity.API.Services
         Task<Result<bool>> ResendConfirmationAsync(EmailOnlyRequestDto request);
         Task<Result<bool>> ForgotPasswordAsync(EmailOnlyRequestDto request);
         Task<Result<bool>> ResetPasswordAsync(ResetPasswordRequestDto request);
+        Task SendPasswordLinkEmailAsync(ApplicationUser user, bool isActivation);
     }
 }
