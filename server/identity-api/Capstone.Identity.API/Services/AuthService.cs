@@ -432,7 +432,7 @@ namespace Capstone.Identity.API.Services
         }
 
         // Used for placeholder activation AND forgot-password: both set a password with a reset token
-        private async Task SendPasswordLinkEmailAsync(ApplicationUser user, bool isActivation)
+        public async Task SendPasswordLinkEmailAsync(ApplicationUser user, bool isActivation)
         {
             var token = await _userManager.GeneratePasswordResetTokenAsync(user);
             var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
