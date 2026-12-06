@@ -45,6 +45,7 @@ namespace Capstone.Identity.API.Tests.Services
         private ApplicationUser _user = null!;
         private ApplicationUser _newUser = null!;
         private EventEnrollment? _addedEnrollment;
+        private Mock<IAuthService> _authService;
 
         [TestInitialize]
         public void TestInitialize()
@@ -121,6 +122,9 @@ namespace Capstone.Identity.API.Tests.Services
 
             _timeProvider = new FakeTimeProvider(Now);
 
+            _authService = new Mock<IAuthService>();
+            _authService.Setup(s => s.SendPasswordLinkEmailAsync(_newUser, true));
+
             _service = new EventEnrollmentService(
                 _eventRepository.Object,
                 _enrollmentRepository.Object,
@@ -130,7 +134,8 @@ namespace Capstone.Identity.API.Tests.Services
                 _userManager.Object,
                 _unitOfWork.Object,
                 _timeProvider,
-                NullLogger<EventEnrollmentService>.Instance);
+                NullLogger<EventEnrollmentService>.Instance,
+                _authService.Object);
         }
 
         // ---------- Helpers ----------
