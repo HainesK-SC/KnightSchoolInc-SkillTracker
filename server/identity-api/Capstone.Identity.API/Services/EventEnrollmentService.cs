@@ -22,6 +22,7 @@ namespace Capstone.Identity.API.Services
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _timeProvider;
         private readonly ILogger<EventEnrollmentService> _logger;
+        private readonly IAuthService _authService;
 
         public EventEnrollmentService(
             IEventRepository eventRepository,
@@ -32,7 +33,8 @@ namespace Capstone.Identity.API.Services
             UserManager<ApplicationUser> userManager,
             IUnitOfWork unitOfWork,
             TimeProvider timeProvider,
-            ILogger<EventEnrollmentService> logger)
+            ILogger<EventEnrollmentService> logger,
+            IAuthService authService)
         {
             _eventRepository = eventRepository;
             _enrollmentRepository = enrollmentRepository;
@@ -43,6 +45,7 @@ namespace Capstone.Identity.API.Services
             _unitOfWork = unitOfWork;
             _timeProvider = timeProvider;
             _logger = logger;
+            _authService = authService;
         }
 
         public async Task<Result<RegistrantLookupDto>> LookupRegistrantAsync(
@@ -197,6 +200,9 @@ namespace Capstone.Identity.API.Services
             }
 
             var enrollment = await AddEnrollmentAsync(eventId, profile.UserProfileId, callerUserId);
+
+            // sending account activation email
+            await _authService.SendPasswordLinkEmailAsync(newUser, true);
 
             return Result<RosterEntryDto>.Success(ToRosterEntryDto(newUser, profile, enrollment.EnrolledAtUtc));
         }
