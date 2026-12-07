@@ -103,13 +103,6 @@ namespace Capstone.Identity.API.Services
                 var user = createResult.Data;
 
                 // Send email confirmation
-                //var confirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-                //var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(confirmationToken));
-
-                //var confirmationLink = $"{FrontEndBaseUrl}/confirm-email?userId={user.Id}&token={encodedToken}";
-                //var confirmationEmailTemplate = _emailTemplates.ConfirmEmailTemplate(firstName, confirmationLink);
-                //var smtpSender = new EmailSender(_emailOptions);
-
                 await SendConfirmationEmailAsync(user, firstName);
 
                 return Result<bool>.Success(true);
@@ -128,16 +121,6 @@ namespace Capstone.Identity.API.Services
                 }
 
                 var user = accountResult;
-
-                // Email template - automatically fills email fields with relevant data
-                //var passwordResetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
-                //var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(passwordResetToken));
-
-                //var activationLink = $"{FrontEndBaseUrl}/reset-password?email={registrantEmail}&token={encodedToken}";
-                //var registrationEmailTemplate = _emailTemplates.AccountActivationTemplate(accountResult.FirstName, activationLink);
-
-
-                //await _emailSender.SendEmailAsync(registrantEmail, registrationEmailTemplate.Subject, registrationEmailTemplate.HtmlBody, registrationEmailTemplate.TextBody);
 
                 await SendPasswordLinkEmailAsync(user, true);
                 return Result<bool>.Success(true);
@@ -179,13 +162,6 @@ namespace Capstone.Identity.API.Services
                 }
 
                 // Send email confirmation
-                //var confirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-                //var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(confirmationToken));
-
-                //var confirmationLink = $"{FrontEndBaseUrl}/confirm-email?userId={user.Id}&token={encodedToken}";
-
-                //var confirmationEmailTemplate = _emailTemplates.ConfirmEmailTemplate(firstName, confirmationLink);
-
                 await SendConfirmationEmailAsync(user, firstName);
 
                 return Result<bool>.Success(true);
@@ -195,7 +171,7 @@ namespace Capstone.Identity.API.Services
                 accountResult.PasswordHash != null &&
                 accountResult.EmailConfirmed == true)
             {
-                return Result<bool>.Failure("The email address provided is already in use. Please use 'Forgot Password' if you need to restore access to your account.", ResultErrorType.Conflict);
+                return Result<bool>.Failure("Please use 'Forgot Password' if you need to restore access to your account.", ResultErrorType.Conflict);
             }
 
             return Result<bool>.Success(true);
