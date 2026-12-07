@@ -11,7 +11,7 @@
                 "<p>Thank you for registering for an account. We are excited to have you embark on this journey with us. " +
                 "But first, please confirm your email address using the link below!</p>" +
                 "<p>The link is valid for 15 minutes, but the email can be resent from the login page. " +
-                $"If you did not request this, please ignore this email.</p><p>Sincerely,<br>Knight School Inc.</p> <p><a href={confirmationLink}</a>Confirm Email</p>";
+                $"If you did not request this, please ignore this email.</p><p>Sincerely,<br>Knight School Inc.</p> <p><a href={confirmationLink}>Confirm Email</a></p>";
             var textBody = $"Greetings, {firstName}!\n\nWe are excited to have you embark on this journey with us.\n\nBut first, please confirm your email address" + 
                 $" using the link below! The link if valid for 15 minutes, but the email can be resent from the login page.\n\n" +
                 $"If you did not request this, please ignore this email.\n\nSincerely,\nKnight School Inc.\n\n\n\n{confirmationLink}";
