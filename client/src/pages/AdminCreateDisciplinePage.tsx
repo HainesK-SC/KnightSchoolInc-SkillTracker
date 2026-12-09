@@ -13,13 +13,13 @@ function AdminCreateDisciplinePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
 
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") ?? "").trim();
+    const description = String(form.get("description") ?? "").trim();
 
     setErrorMessage("");
 
@@ -28,19 +28,22 @@ function AdminCreateDisciplinePage() {
       return;
     }
 
+    if (!description || description.length > 100) {
+      setErrorMessage("Enter a discipline description of 1 to 100 characters.");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      await createAdminDiscipline({ name });
+      await createAdminDiscipline({ name, description });
       navigate("/admin/skills", { replace: true });
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage(
-          "The discipline could not be created.",
-        );
-      }
+      setErrorMessage(
+        error instanceof ApiError
+          ? error.message
+          : "The discipline could not be created.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -70,10 +73,7 @@ function AdminCreateDisciplinePage() {
       </header>
 
       <main className="admin-main">
-        <Link
-          className="admin-back-link"
-          to="/admin/skills"
-        >
+        <Link className="admin-back-link" to="/admin/skills">
           ← Back to skills
         </Link>
 
@@ -81,27 +81,18 @@ function AdminCreateDisciplinePage() {
         <h1 className="admin-title">Add Discipline</h1>
 
         <p className="admin-description">
-          Create a training discipline that skills can be assigned
-          to.
+          Create a training discipline that skills can be assigned to.
         </p>
 
         <section
           className="admin-panel admin-form-panel"
           aria-labelledby="discipline-heading"
         >
-          <h2 id="discipline-heading">
-            Discipline information
-          </h2>
+          <h2 id="discipline-heading">Discipline information</h2>
 
-          <form
-            className="admin-form"
-            onSubmit={handleSubmit}
-          >
+          <form className="admin-form" onSubmit={handleSubmit}>
             <div className="admin-form-group">
-              <label htmlFor="disciplineName">
-                Discipline name
-              </label>
-
+              <label htmlFor="disciplineName">Discipline name</label>
               <input
                 id="disciplineName"
                 name="name"
@@ -110,11 +101,26 @@ function AdminCreateDisciplinePage() {
                 placeholder="For example, Swordplay"
                 autoFocus
                 required
+                disabled={isSubmitting}
               />
-
               <p className="admin-field-help">
-                The name must be unique and no more than 50
-                characters.
+                The name must be unique and no more than 50 characters.
+              </p>
+            </div>
+
+            <div className="admin-form-group">
+              <label htmlFor="disciplineDescription">Description</label>
+              <textarea
+                id="disciplineDescription"
+                name="description"
+                rows={3}
+                maxLength={100}
+                required
+                disabled={isSubmitting}
+                aria-describedby="disciplineDescriptionHelp"
+              />
+              <p id="disciplineDescriptionHelp" className="admin-field-help">
+                Briefly describe the discipline in 100 characters or fewer.
               </p>
             </div>
 
@@ -125,23 +131,21 @@ function AdminCreateDisciplinePage() {
             )}
 
             <div className="admin-form-actions">
-  <button
-    className="site-button site-button-primary"
-    type="submit"
-    disabled={isSubmitting}
-  >
-    {isSubmitting
-      ? "Creating discipline…"
-      : "Create discipline"}
-  </button>
+              <button
+                className="site-button site-button-primary"
+                type="submit"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "Creating discipline…" : "Create discipline"}
+              </button>
 
-  <Link
-    className="site-button site-button-secondary"
-    to="/admin/skills"
-  >
-    Cancel
-  </Link>
-</div>
+              <Link
+                className="site-button site-button-secondary"
+                to="/admin/skills"
+              >
+                Cancel
+              </Link>
+            </div>
           </form>
         </section>
       </main>

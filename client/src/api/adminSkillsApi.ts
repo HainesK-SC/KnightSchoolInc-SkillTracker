@@ -19,6 +19,7 @@ export type SkillRequest = {
 export type Discipline = {
   disciplineId: number;
   name: string;
+  description: string;
 };
 
 export type DisciplineCatalog = Discipline & {
@@ -27,6 +28,7 @@ export type DisciplineCatalog = Discipline & {
 
 export type DisciplineRequest = {
   name: string;
+  description: string;
 };
 
 export function getAdminDisciplines() {
