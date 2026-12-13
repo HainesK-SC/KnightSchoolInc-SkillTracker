@@ -159,3 +159,5 @@ else
 fi
 
 log "Log out and back in for the docker group change to take effect."
+
+# test comment
