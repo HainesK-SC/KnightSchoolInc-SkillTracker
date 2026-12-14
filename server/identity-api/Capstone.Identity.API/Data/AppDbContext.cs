@@ -3,11 +3,12 @@ using Capstone.Identity.API.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.Identity.Client;
 
 namespace Capstone.Identity.API.Data
 {
-    public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
+    public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>, IDataProtectionKeyContext
     {
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
         public DbSet<ApplicationUser> ApplicationUsers { get; set; }
@@ -19,6 +20,9 @@ namespace Capstone.Identity.API.Data
         public DbSet<EventStaffAssignment> EventsStaffAssignments { get; set; } 
         public DbSet<EventSkill> EventSkills { get; set; }
         public DbSet<EventEnrollment> EventEnrollments { get; set; }
+
+        // Required by IDataProtectionKeyContext; EF creates a DataProtectionKeys table for it
+        public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
