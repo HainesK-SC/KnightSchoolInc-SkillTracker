@@ -130,12 +130,16 @@ resource "aws_instance" "knightschool_app" {
 
   user_data = join("\n", [
     templatefile("${path.module}/user-data-header.sh.tftpl", {
-      auto_reboot = "true"
+      auto_reboot     = "true"
+      aws_region      = "us-east-1"
+      ssm_prefix      = var.ssm_prefix
+      config_base_url = "https://raw.githubusercontent.com/${var.github_repo}/${var.config_ref}/deploy"
     }),
     file("${path.module}/bootstrap.sh")
   ])
-  
+
   user_data_replace_on_change = true
+
   # The script reads these on first boot, so they must exist before the instance does
   depends_on = [aws_ssm_parameter.secure, aws_ssm_parameter.plain]
 }

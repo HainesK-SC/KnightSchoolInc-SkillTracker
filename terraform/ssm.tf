@@ -36,10 +36,23 @@ locals {
   }
 }
 
+locals {
+  # (secure_settings and plain_settings stay as they are)
+
+  # Optional secrets come only from variables, which are known at plan time
+  optional_secure_keys = nonsensitive([
+    for k, v in { EMAIL_PASSWORD = var.email_password } : k if v != ""
+  ])
+
+  # Generated and required secrets are always present: no filtering needed
+  secure_keys = toset(concat(
+    ["SA_PASSWORD", "JWT_KEY", "ADMIN_PASSWORD"],
+    local.optional_secure_keys
+  ))
+}
+
 resource "aws_ssm_parameter" "secure" {
-  # SSM rejects empty values, so optional settings left blank are skipped.
-  # The key list itself isn't secret, hence nonsensitive().
-  for_each = nonsensitive(toset([for k, v in local.secure_settings : k if v != ""]))
+  for_each = local.secure_keys
 
   name  = "${var.ssm_prefix}/${each.key}"
   type  = "SecureString"
