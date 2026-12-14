@@ -13,7 +13,7 @@ terraform {
 
 provider "aws" {
   region  = var.aws_region
-  profile = "learnerlab"            # credentials come from ~/.aws/credentials, never this file
+  profile = var.aws-region
 }
 
 # --- Network ---------------------------------------------------------------
@@ -125,7 +125,7 @@ resource "aws_instance" "knightschool_app" {
   }
 
   lifecycle {
-    ignore_changes = [ami]
+    ignore_changes = [ami, user_data]
   }
   
   metadata_options {
@@ -143,7 +143,7 @@ resource "aws_instance" "knightschool_app" {
     file("${path.module}/bootstrap.sh")
   ])
 
-  user_data_replace_on_change = true
+  user_data_replace_on_change = false
 
   # The script reads these on first boot, so they must exist before the instance does
   depends_on = [aws_ssm_parameter.secure, aws_ssm_parameter.plain]
@@ -159,4 +159,13 @@ resource "aws_eip" "app" {
 
 output "public_ip" {
   value = aws_eip.app.public_ip
+}
+
+output "site_dns_record" {
+  description = "Add this record at your DNS provider so the site's address points at the server"
+  value = {
+    type  = "A"
+    name  = var.domain
+    value = aws_eip.app.public_ip
+  }
 }

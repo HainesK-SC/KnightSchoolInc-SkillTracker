@@ -81,3 +81,9 @@ variable "aws_region" {
   type    = string
   default = "us-east-1"
 }
+
+variable "aws_profile" {
+  description = "Named AWS CLI profile. Leave unset in CloudShell, which is already signed in."
+  type        = string
+  default     = null
+}

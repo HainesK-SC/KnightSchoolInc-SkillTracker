@@ -215,7 +215,7 @@ while true; do
     log "DNS OK: $DOMAIN -> $my_ip"
     break
   fi
-  if [ "$waited" -ge 600 ]; then
+  if [ "$waited" -ge 3600 ]; then
     log "WARNING: after 10 minutes $DOMAIN resolves to '${dns_ip}', this server is '${my_ip}'. Starting anyway."
     break
   fi
@@ -228,7 +228,7 @@ log "Step 10: Pulling images and starting the stack"
 cd "$APP_DIR"
 docker compose -f "$COMPOSE_FILE_NAME" pull
 docker compose -f "$COMPOSE_FILE_NAME" up -d
-docker compose -f "$COMPOSE_FILE_NAME" ps
+docker compose -f "$COMPOSE_FILE_NAME" ps	
 
 # ----- Reboot if a kernel update needs it ------------------------------------
 if [ -f /var/run/reboot-required ]; then
