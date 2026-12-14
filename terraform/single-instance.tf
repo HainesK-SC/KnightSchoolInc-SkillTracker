@@ -136,6 +136,8 @@ resource "aws_instance" "knightschool_app" {
   ])
   
   user_data_replace_on_change = true
+  # The script reads these on first boot, so they must exist before the instance does
+  depends_on = [aws_ssm_parameter.secure, aws_ssm_parameter.plain]
 }
 
 # A fixed public address that survives stop/start

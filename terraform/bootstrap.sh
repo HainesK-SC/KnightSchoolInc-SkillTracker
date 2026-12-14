@@ -35,6 +35,11 @@ SWAP_FILE="/swapfile"
 AUTO_REBOOT="${auto_reboot:-false}" # header sets it; manual runs default to false
                     # (handy for user data; leave "false" for manual runs)
 LOG_FILE="/var/log/knightschool-bootstrap.log"
+AWS_REGION="${AWS_REGION:-us-east-1}"
+SSM_PREFIX="${SSM_PREFIX:-/knightschool/prod}"
+CONFIG_BASE_URL="${CONFIG_BASE_URL:?CONFIG_BASE_URL must be set}"
+APP_DIR="/opt/knightschool"
+COMPOSE_FILE_NAME="compose.production.yml"
 
 # Send all output to the screen AND the log file
 exec > >(tee -a "$LOG_FILE") 2>&1
@@ -145,6 +150,85 @@ docker compose version
 docker run --rm hello-world >/dev/null && log "Docker test container ran OK"
 free -h
 echo "docker service at boot: $(systemctl is-enabled docker)"
+
+# ----- 6. AWS CLI ------------------------------------------------------------
+log "Step 6: Installing the AWS CLI"
+export PATH="$PATH:/snap/bin"       # snap installs here; cloud-init's PATH may not include it
+if ! command -v aws >/dev/null 2>&1; then
+  snap install aws-cli --classic
+fi
+aws --version
+
+# ----- 7. Deployment files ---------------------------------------------------
+log "Step 7: Downloading deployment files"
+mkdir -p "$APP_DIR"
+curl -fsSL "$CONFIG_BASE_URL/$COMPOSE_FILE_NAME" -o "$APP_DIR/$COMPOSE_FILE_NAME"
+curl -fsSL "$CONFIG_BASE_URL/Caddyfile" -o "$APP_DIR/Caddyfile"
+
+# ----- 8. .env from SSM Parameter Store --------------------------------------
+log "Step 8: Writing .env from SSM ($SSM_PREFIX)"
+TMP_ENV="$(mktemp)"
+chmod 600 "$TMP_ENV"
+
+# Each parameter /knightschool/prod/NAME becomes NAME='value'.
+# Single quotes stop Compose from expanding $ inside values.
+aws ssm get-parameters-by-path \
+    --region "$AWS_REGION" --path "$SSM_PREFIX" --with-decryption \
+    --query 'Parameters[*].[Name,Value]' --output text |
+while IFS=$'\t' read -r name value; do
+  key="${name##*/}"                  # keep only the part after the last /
+  if [[ "$value" == *"'"* ]]; then
+    log "ERROR: $key contains a single quote, which .env cannot hold. Change it in SSM."
+    exit 1
+  fi
+  printf "%s='%s'\n" "$key" "$value" >> "$TMP_ENV"
+done
+
+# Fail early if the essentials are missing (never print the values)
+for required in SA_PASSWORD JWT_KEY DOMAIN IMAGE_PREFIX IMAGE_TAG; do
+  if ! grep -q "^${required}=" "$TMP_ENV"; then
+    log "ERROR: $required not found under $SSM_PREFIX"
+    exit 1
+  fi
+done
+
+mv "$TMP_ENV" "$APP_DIR/.env"
+chown root:root "$APP_DIR/.env"
+chmod 600 "$APP_DIR/.env"
+log ".env written with $(wc -l < "$APP_DIR/.env") settings"
+
+# ----- 9. Wait for DNS -------------------------------------------------------
+# Caddy requests a certificate on start; if DNS doesn't point here yet the
+# request fails, and Let's Encrypt allows only 5 failures per hour.
+DOMAIN="$(grep '^DOMAIN=' "$APP_DIR/.env" | cut -d"'" -f2)"
+IMDS_TOKEN="$(curl -fsS -X PUT http://169.254.169.254/latest/api/token \
+              -H 'X-aws-ec2-metadata-token-ttl-seconds: 300')"
+
+log "Step 9: Waiting for $DOMAIN to point at this server"
+waited=0
+while true; do
+  my_ip="$(curl -fsS -H "X-aws-ec2-metadata-token: $IMDS_TOKEN" \
+           http://169.254.169.254/latest/meta-data/public-ipv4 || true)"
+  dns_ip="$(getent ahostsv4 "$DOMAIN" | awk 'NR==1 {print $1}' || true)"
+
+  if [ -n "$my_ip" ] && [ "$my_ip" = "$dns_ip" ]; then
+    log "DNS OK: $DOMAIN -> $my_ip"
+    break
+  fi
+  if [ "$waited" -ge 600 ]; then
+    log "WARNING: after 10 minutes $DOMAIN resolves to '${dns_ip}', this server is '${my_ip}'. Starting anyway."
+    break
+  fi
+  sleep 15
+  waited=$((waited + 15))
+done
+
+# ----- 10. Start the stack ---------------------------------------------------
+log "Step 10: Pulling images and starting the stack"
+cd "$APP_DIR"
+docker compose -f "$COMPOSE_FILE_NAME" pull
+docker compose -f "$COMPOSE_FILE_NAME" up -d
+docker compose -f "$COMPOSE_FILE_NAME" ps
 
 # ----- Reboot if a kernel update needs it ------------------------------------
 if [ -f /var/run/reboot-required ]; then

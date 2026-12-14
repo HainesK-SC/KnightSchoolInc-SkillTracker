@@ -3,6 +3,9 @@ image_prefix        = "ghcr.io/hainesk-sc/knightschool"
 image_tag           = "dev"                 # until the v1.0.0 release workflow exists
 admin_email         = "admin@example.com"
 admin_password      = "CHANGE_ME"
+config_ref 			= "<full commit SHA>"
+github_repo 		= "https://github.com/HainesK-SC/KnightSchoolInc-SkillTracker"
+aws_region			= "us-east-1"
 
 # Placeholders until the SES sender exists: they pass ValidateOnStart, but sends will fail
 email_host          = "localhost"
