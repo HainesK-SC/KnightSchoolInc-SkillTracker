@@ -9,6 +9,7 @@ using Capstone.Identity.API.Repositories;
 using Capstone.Identity.API.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -178,6 +179,10 @@ namespace Capstone.Identity.API
                 .ValidateOnStart();
 
             builder.Services.AddSingleton<EmailTemplates>();
+
+            builder.Services.AddDataProtection()
+                .PersistKeysToDbContext<AppDbContext>()
+                .SetApplicationName("KnightSchool");
 
             // Rate-limiting for email sending based on IP
             // This was completely at the behest of AI when it reviewed my code.
