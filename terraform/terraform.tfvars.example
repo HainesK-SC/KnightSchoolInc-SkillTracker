@@ -1,0 +1,11 @@
+domain              = "knightschool-test-prod.duckdns.org"
+image_prefix        = "ghcr.io/hainesk-sc/knightschool"
+image_tag           = "dev"                 # until the v1.0.0 release workflow exists
+admin_email         = "admin@example.com"
+admin_password      = "CHANGE_ME"
+
+# Placeholders until the SES sender exists: they pass ValidateOnStart, but sends will fail
+email_host          = "localhost"
+email_port          = "25"
+email_security_type = "None"
+email_from_address  = "noreply@example.com"
