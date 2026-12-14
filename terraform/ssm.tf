@@ -33,6 +33,8 @@ locals {
     EMAIL_FROM_ADDRESS  = var.email_from_address
     EMAIL_FROM_NAME     = var.email_from_name
     EMAIL_USERNAME      = var.email_username
+	EMAIL_PROVIDER = var.email_provider
+	AWS_REGION = "us-east-1"
   }
 }
 

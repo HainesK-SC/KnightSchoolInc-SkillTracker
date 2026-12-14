@@ -12,7 +12,7 @@ terraform {
 }
 
 provider "aws" {
-  region  = "us-east-1"
+  region  = var.aws_region
   profile = "learnerlab"            # credentials come from ~/.aws/credentials, never this file
 }
 
@@ -127,11 +127,16 @@ resource "aws_instance" "knightschool_app" {
   lifecycle {
     ignore_changes = [ami]
   }
+  
+  metadata_options {
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 2
+  }
 
   user_data = join("\n", [
     templatefile("${path.module}/user-data-header.sh.tftpl", {
       auto_reboot     = "true"
-      aws_region      = "us-east-1"
+      aws_region      = var.aws_region
       ssm_prefix      = var.ssm_prefix
       config_base_url = "https://raw.githubusercontent.com/${var.github_repo}/${var.config_ref}/deploy"
     }),

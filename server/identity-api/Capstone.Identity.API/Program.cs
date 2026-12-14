@@ -16,6 +16,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using Amazon.SimpleEmailV2;
 
 namespace Capstone.Identity.API
 { 
@@ -209,32 +210,63 @@ namespace Capstone.Identity.API
                 });
             });
 
-            var app = builder.Build();
+            builder.Services.AddOptions<EmailOptions>()
+                .Bind(builder.Configuration.GetSection(EmailOptions.SectionName))
+                .ValidateDataAnnotations()
+                .Validate(options =>
+                {
+                    if (options.Provider != EmailProvider.Smtp)
+                    {
+                        return true;
+                    }
+                    if (string.IsNullOrWhiteSpace(options.Host))
+                    {
+                        return false;
+                    }
+                    return options.Port > 0 && options.Port <= 65535;
+                }, "Email:Host and a valid Email:Port are required when Email:Provider is Smtp.")
+                .ValidateOnStart();
 
-            // Applying database migrations
-            await DatabaseMigrator.MigrateIfEnabledAsync(app);
+                // Pick the sender once, at startup
+                var emailProvider = builder.Configuration.GetValue<EmailProvider>("Email:Provider");
 
-            // Identity Seeding
-            await IdentitySeeder.SeedAsync(app.Services);
+                if (emailProvider == EmailProvider.Ses)
+                {
+                    // No arguments: the SDK finds credentials (the instance role) and the region (AWS_REGION) itself
+                    builder.Services.AddSingleton<IAmazonSimpleEmailServiceV2>(_ => new AmazonSimpleEmailServiceV2Client());
+                    builder.Services.AddScoped<IEmailSender, SesEmailSender>();
+                }
+                else
+                {
+                    builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+                }
 
-            // Configure the HTTP request pipeline.
-            if (app.Environment.IsDevelopment())
-            {
-                app.MapOpenApi();
+                var app = builder.Build();
+
+                // Applying database migrations
+                await DatabaseMigrator.MigrateIfEnabledAsync(app);
+
+                // Identity Seeding
+                await IdentitySeeder.SeedAsync(app.Services);
+
+                // Configure the HTTP request pipeline.
+                if (app.Environment.IsDevelopment())
+                {
+                    app.MapOpenApi();
+                }
+
+                app.UseHttpsRedirection();
+
+                app.UseExceptionHandler();
+                app.UseCors(FrontendCorsPolicy);
+                app.UseAuthentication();
+                app.UseAuthorization();
+
+                app.UseRateLimiter();
+
+                app.MapControllers();
+
+                app.Run();
             }
-
-            app.UseHttpsRedirection();
-
-            app.UseExceptionHandler();
-            app.UseCors(FrontendCorsPolicy);
-            app.UseAuthentication();
-            app.UseAuthorization();
-
-            app.UseRateLimiter();
-
-            app.MapControllers();
-
-            app.Run();
         }
-    }
-}
+        }

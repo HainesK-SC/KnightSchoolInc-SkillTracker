@@ -1,0 +1,72 @@
+# deploy/compose.production.yml
+# Client production: one server, images built from source on the server.
+# Usage (from the deploy folder):  docker compose -f compose.production.yml up -d --build
+# Every value comes from deploy/.env (see the Hosting Setup Guide, Step 6c).
+
+name: knightschool
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      # Express = free and licensed for production (Developer edition is not).
+      MSSQL_PID: "Express"
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:?Set SA_PASSWORD in .env}
+    volumes:
+      - sqldata:/var/opt/mssql
+    # No "ports:" on purpose: the database is reachable only by the api container.
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  api:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX in .env}-api:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=KnightSchool;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env}
+      AdminSeed__Email: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
+      AdminSeed__Password: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      Database__ApplyMigrationsOnStartup: "true"
+      # Left side = the app's config key (Section__Property); right side = the .env name
+      Email__Port: ${EMAIL_PORT:-587}
+      Email__SecurityType: ${EMAIL_SECURITY_TYPE:-StartTls}
+      Email__Username: ${EMAIL_USERNAME:-}
+      Email__Password: ${EMAIL_PASSWORD:-}
+      Email__FromName: ${EMAIL_FROM_NAME:-Knight School Inc.}
+      Email__FromAddress: ${EMAIL_FROM_ADDRESS:?Set EMAIL_FROM_ADDRESS in .env}
+      App__FrontendBaseUrl: https://${DOMAIN:?Set DOMAIN in .env}
+      Email__Provider: ${EMAIL_PROVIDER:-Ses}
+      AWS_REGION: ${AWS_REGION:?Set AWS_REGION in .env}
+      Email__Host: ${EMAIL_HOST:-}
+      Email__Port: ${EMAIL_PORT:-587}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    image: ${IMAGE_PREFIX}-web:${IMAGE_TAG}
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  sqldata:
+  caddy_data:
+  caddy_config:

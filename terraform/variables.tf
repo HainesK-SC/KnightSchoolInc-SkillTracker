@@ -71,3 +71,13 @@ variable "config_ref" {
   description = "Commit SHA or tag to download the deploy files from (never a branch)"
   type        = string
 }
+
+variable "email_provider" {
+  type    = string
+  default = "Ses"
+}
+
+variable "aws_region" {
+  type    = string
+  default = "us-east-1"
+}

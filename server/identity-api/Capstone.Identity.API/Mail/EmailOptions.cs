@@ -3,11 +3,18 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Capstone.Identity.API.Mail
 {
+    public enum EmailProvider
+    {
+        Smtp,
+        Ses
+    }
+
     public class EmailOptions
     {
         public const string SectionName = "Email"; // name to refer to in config
+        public EmailProvider Provider { get; set; } = EmailProvider.Smtp;
 
-        public string Host { get; init; } = string.Empty;
+        public string? Host { get; init; } = string.Empty;
 
         [Range(1, 65535)]
         public int Port { get; init; }
