@@ -5,9 +5,15 @@ admin_email         = "admin@example.com"
 admin_password      = "CHANGE_ME"
 config_ref 			= "<full commit SHA>"
 github_repo 		= "https://github.com/HainesK-SC/KnightSchoolInc-SkillTracker"
+aws_profile			= "personal"
+aws_region			= "ca-central-1"
+app_version			= "v1.0.0"
 
 # Placeholders until the SES sender exists: they pass ValidateOnStart, but sends will fail
 email_host          = "localhost"
 email_port          = "25"
 email_security_type = "None"
-email_from_address  = "noreply@example.com"
+email_provider		= "Ses"
+email_from_address  = "noreply@yourdomain.com"
+email_from_name     = "Knight School Inc"
+ses_test_recipients = ["you@gmail.com"]
