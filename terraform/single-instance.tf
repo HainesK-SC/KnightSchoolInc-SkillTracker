@@ -138,7 +138,7 @@ resource "aws_instance" "knightschool_app" {
       auto_reboot     = "true"
       aws_region      = var.aws_region
       ssm_prefix      = var.ssm_prefix
-      config_base_url = "https://raw.githubusercontent.com/${var.github_repo}/${var.config_ref}/deploy"
+      config_base_url = "https://raw.githubusercontent.com/${var.github_repo}/${local.config_ref}/deploy"
     }),
     file("${path.module}/bootstrap.sh")
   ])
@@ -155,6 +155,26 @@ resource "aws_eip" "app" {
   domain   = "vpc"
 
   depends_on = [aws_internet_gateway.igw]          # an EIP needs the gateway to exist first
+}
+
+# CloudWatch to reboot server in the event of server unresponsiveness
+resource "aws_cloudwatch_metric_alarm" "auto_reboot" {
+  alarm_name          = "knightschool-auto-reboot"
+  alarm_description   = "Reboots the server if the operating system stops responding for 3 minutes"
+  namespace           = "AWS/EC2"
+  metric_name         = "StatusCheckFailed_Instance"
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 3
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+
+  dimensions = {
+    InstanceId = aws_instance.knightschool_app.id
+  }
+
+  # A built-in AWS action, so no IAM role or SNS topic is needed
+  alarm_actions = ["arn:aws:automate:${var.aws_region}:ec2:reboot"]
 }
 
 output "public_ip" {
