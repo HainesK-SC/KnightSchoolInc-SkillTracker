@@ -14,11 +14,6 @@ variable "image_prefix" {
   type        = string
 }
 
-variable "image_tag" {
-  description = "Release to run, e.g. v1.0.0"
-  type        = string
-}
-
 variable "admin_email" {
   type = string
 }
@@ -67,11 +62,6 @@ variable "github_repo" {
   type        = string
 }
 
-variable "config_ref" {
-  description = "Commit SHA or tag to download the deploy files from (never a branch)"
-  type        = string
-}
-
 variable "email_provider" {
   type    = string
   default = "Ses"
@@ -86,4 +76,27 @@ variable "aws_profile" {
   description = "Named AWS CLI profile. Leave unset in CloudShell, which is already signed in."
   type        = string
   default     = null
+}
+
+variable "app_version" {
+  description = "Release to run, e.g. v1.0.0. Pins both the images and the deploy files."
+  type        = string
+}
+
+variable "image_tag_override" {
+  description = "Emergency only: run a specific image tag (e.g. a commit SHA) instead of app_version"
+  type        = string
+  default     = null
+}
+
+variable "config_ref_override" {
+  description = "Emergency only: download deploy files from a specific commit SHA instead of app_version"
+  type        = string
+  default     = null
+}
+
+locals {
+  # coalesce picks the first value that isn't null: the override if set, otherwise app_version
+  image_tag  = coalesce(var.image_tag_override, var.app_version)
+  config_ref = coalesce(var.config_ref_override, var.app_version)
 }
