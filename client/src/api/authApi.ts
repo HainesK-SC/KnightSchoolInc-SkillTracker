@@ -30,7 +30,7 @@ export function loginUser(request: LoginRequest) {
 }
 
 export function registerUser(request: RegisterRequest) {
-  return apiRequest<CurrentUser>("/api/auth/register", {
+  return apiRequest<{ message: string }>("/api/auth/register", {
     method: "POST",
     body: JSON.stringify(request),
   });
@@ -43,5 +43,37 @@ export function getCurrentUser() {
 export function logoutUser() {
   return apiRequest<void>("/api/auth/logout", {
     method: "POST",
+  });
+}
+
+export function confirmEmail(appUserId: string, token: string) {
+  return apiRequest<void>("/api/auth/confirm-email", {
+    method: "POST",
+    body: JSON.stringify({ appUserId, token }),
+  });
+}
+
+export function requestPasswordReset(email: string) {
+  return apiRequest<{ message: string }>("/api/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function resetPassword(request: {
+  email: string;
+  token: string;
+  newPassword: string;
+}) {
+  return apiRequest<void>("/api/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify(request),
+  });
+}
+
+export function resendConfirmation(email: string) {
+  return apiRequest<{ message: string }>("/api/auth/resend-confirmation", {
+    method: "POST",
+    body: JSON.stringify({ email }),
   });
 }

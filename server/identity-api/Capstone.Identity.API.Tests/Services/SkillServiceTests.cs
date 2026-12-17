@@ -93,9 +93,9 @@ namespace Capstone.Identity.API.Tests.Services
 
         // ---------- Helpers ----------
 
-        private static Discipline NewDiscipline(int id, string name)
+        private static Discipline NewDiscipline(int id, string name, string description)
         {
-            return new Discipline { DisciplineId = id, Name = name };
+            return new Discipline { DisciplineId = id, Name = name, Description = description };
         }
 
         private static Skill NewSkill(int id, int disciplineId, string name, bool isArchived = false)
@@ -112,9 +112,9 @@ namespace Capstone.Identity.API.Tests.Services
         }
 
         // Makes the discipline exist for both the read-only and the tracked lookups
-        private Discipline GivenDiscipline(int id, string name)
+        private Discipline GivenDiscipline(int id, string name, string description)
         {
-            var discipline = NewDiscipline(id, name);
+            var discipline = NewDiscipline(id, name, description);
             _disciplineRepository.Setup(r => r.GetDisciplineByIdAsync(id)).ReturnsAsync(discipline);
             _disciplineRepository.Setup(r => r.GetDisciplineByIdForUpdate(id)).ReturnsAsync(discipline);
             return discipline;
@@ -163,7 +163,7 @@ namespace Capstone.Identity.API.Tests.Services
         {
             _disciplineRepository
                 .Setup(r => r.GetAllDisciplinesAsync())
-                .ReturnsAsync(new List<Discipline> { NewDiscipline(1, "Archery"), NewDiscipline(2, "Swordplay") });
+                .ReturnsAsync(new List<Discipline> { NewDiscipline(1, "Archery", "Discipline of archers."), NewDiscipline(2, "Swordplay", "Discipline of swordsmen.") });
 
             var result = await _service.GetDisciplinesAsync();
 
@@ -172,6 +172,8 @@ namespace Capstone.Identity.API.Tests.Services
             Assert.AreEqual(1, result.Data[0].DisciplineId);
             Assert.AreEqual("Archery", result.Data[0].Name);
             Assert.AreEqual("Swordplay", result.Data[1].Name);
+            Assert.AreEqual("Discipline of archers.", result.Data[0].Description);
+            Assert.AreEqual("Discipline of swordsmen.", result.Data[1].Description);
         }
 
         [TestMethod]
@@ -186,13 +188,14 @@ namespace Capstone.Identity.API.Tests.Services
         [TestMethod]
         public async Task GetDiscipline_Found_ReturnsMappedDto()
         {
-            GivenDiscipline(DisciplineId, "Archery");
+            GivenDiscipline(DisciplineId, "Archery", "Discipline of archers.");
 
             var result = await _service.GetDisciplineAsync(DisciplineId);
 
             Assert.IsTrue(result.Succeeded);
             Assert.AreEqual(DisciplineId, result.Data!.DisciplineId);
             Assert.AreEqual("Archery", result.Data.Name);
+            Assert.AreEqual("Discipline of archers.", result.Data.Description);
         }
 
         [TestMethod]
@@ -209,11 +212,11 @@ namespace Capstone.Identity.API.Tests.Services
         // =====================================================================
 
         [TestMethod]
-        [DataRow("")]
-        [DataRow("   ")]
-        public async Task CreateDiscipline_BlankName_ReturnsValidation_AndDoesNotAdd(string name)
+        [DataRow("","")]
+        [DataRow("   ", "   ")]
+        public async Task CreateDiscipline_BlankName_ReturnsValidation_AndDoesNotAdd(string name, string description)
         {
-            var result = await _service.CreateDisciplineAsync(new DisciplineRequestDto { Name = name }, AdminId);
+            var result = await _service.CreateDisciplineAsync(new DisciplineRequestDto { Name = name, Description = description }, AdminId);
 
             Assert.IsFalse(result.Succeeded);
             Assert.AreEqual(ResultErrorType.Validation, result.ErrorType);
@@ -228,7 +231,7 @@ namespace Capstone.Identity.API.Tests.Services
                 .Setup(r => r.DisciplineExistsByName("Archery", It.IsAny<int?>()))
                 .ReturnsAsync(true);
 
-            var result = await _service.CreateDisciplineAsync(new DisciplineRequestDto { Name = "Archery" }, AdminId);
+            var result = await _service.CreateDisciplineAsync(new DisciplineRequestDto { Name = "Archery", Description = "Discipline of archers." }, AdminId);
 
             Assert.IsFalse(result.Succeeded);
             Assert.AreEqual(ResultErrorType.Conflict, result.ErrorType);
@@ -239,7 +242,7 @@ namespace Capstone.Identity.API.Tests.Services
         [TestMethod]
         public async Task CreateDiscipline_ChecksDuplicate_UsingTrimmedName()
         {
-            await _service.CreateDisciplineAsync(new DisciplineRequestDto { Name = "  Archery  " }, AdminId);
+            await _service.CreateDisciplineAsync(new DisciplineRequestDto { Name = "  Archery  ", Description = "    Discipline of archers.    " }, AdminId);
 
             _disciplineRepository.Verify(r => r.DisciplineExistsByName("Archery", It.IsAny<int?>()), Times.Once);
         }
@@ -248,12 +251,14 @@ namespace Capstone.Identity.API.Tests.Services
         public async Task CreateDiscipline_Success_StoresTrimmedName_AndSavesOnce()
         {
             // Regression: the trimmed name was checked but the untrimmed name was stored
-            var result = await _service.CreateDisciplineAsync(new DisciplineRequestDto { Name = "  Archery  " }, AdminId);
+            var result = await _service.CreateDisciplineAsync(new DisciplineRequestDto { Name = "  Archery  ", Description = "    Discipline of archers.    " }, AdminId);
 
             Assert.IsTrue(result.Succeeded);
             Assert.IsNotNull(_addedDiscipline);
             Assert.AreEqual("Archery", _addedDiscipline.Name);
             Assert.AreEqual("Archery", result.Data!.Name);
+            Assert.AreEqual("Discipline of archers.", _addedDiscipline.Description);
+            Assert.AreEqual("Discipline of archers.", result.Data!.Description);
             VerifySavedOnce();
         }
 
@@ -264,7 +269,7 @@ namespace Capstone.Identity.API.Tests.Services
         [TestMethod]
         public async Task UpdateDiscipline_Missing_ReturnsNotFound_AndDoesNotSave()
         {
-            var result = await _service.UpdateDisciplineAsync(999, new DisciplineRequestDto { Name = "Archery" }, AdminId);
+            var result = await _service.UpdateDisciplineAsync(999, new DisciplineRequestDto { Name = "Archery", Description = "Discipline of archers." }, AdminId);
 
             Assert.IsFalse(result.Succeeded);
             Assert.AreEqual(ResultErrorType.NotFound, result.ErrorType);
@@ -272,33 +277,35 @@ namespace Capstone.Identity.API.Tests.Services
         }
 
         [TestMethod]
-        [DataRow("")]
-        [DataRow("   ")]
-        public async Task UpdateDiscipline_BlankName_ReturnsValidation_AndLeavesNameUnchanged(string name)
+        [DataRow("", "")]
+        [DataRow("   ", "   ")]
+        public async Task UpdateDiscipline_BlankName_ReturnsValidation_AndLeavesNameUnchanged(string name, string description)
         {
-            var discipline = GivenDiscipline(DisciplineId, "Archery");
+            var discipline = GivenDiscipline(DisciplineId, "Archery", "Discipline of archers.");
 
-            var result = await _service.UpdateDisciplineAsync(DisciplineId, new DisciplineRequestDto { Name = name }, AdminId);
+            var result = await _service.UpdateDisciplineAsync(DisciplineId, new DisciplineRequestDto { Name = name, Description = description }, AdminId);
 
             Assert.IsFalse(result.Succeeded);
             Assert.AreEqual(ResultErrorType.Validation, result.ErrorType);
             Assert.AreEqual("Archery", discipline.Name);
+            Assert.AreEqual("Discipline of archers.", discipline.Description);
             VerifyNeverSaved();
         }
 
         [TestMethod]
         public async Task UpdateDiscipline_DuplicateName_ReturnsConflict_AndLeavesNameUnchanged()
         {
-            var discipline = GivenDiscipline(DisciplineId, "Archery");
+            var discipline = GivenDiscipline(DisciplineId, "Archery", "Discipline of archers.");
             _disciplineRepository
                 .Setup(r => r.DisciplineExistsByName("Swordplay", DisciplineId))
                 .ReturnsAsync(true);
 
-            var result = await _service.UpdateDisciplineAsync(DisciplineId, new DisciplineRequestDto { Name = "Swordplay" }, AdminId);
+            var result = await _service.UpdateDisciplineAsync(DisciplineId, new DisciplineRequestDto { Name = "Swordplay", Description = "Discipline of swordsmen." }, AdminId);
 
             Assert.IsFalse(result.Succeeded);
             Assert.AreEqual(ResultErrorType.Conflict, result.ErrorType);
             Assert.AreEqual("Archery", discipline.Name);
+            Assert.AreEqual("Discipline of archers.", discipline.Description);
             VerifyNeverSaved();
         }
 
@@ -306,9 +313,9 @@ namespace Capstone.Identity.API.Tests.Services
         public async Task UpdateDiscipline_DuplicateCheck_ExcludesItsOwnId()
         {
             // Without excludingId, keeping (or re-casing) its own name would clash with itself
-            GivenDiscipline(DisciplineId, "Archery");
+            GivenDiscipline(DisciplineId, "Archery", "Discipline of archers.");
 
-            await _service.UpdateDisciplineAsync(DisciplineId, new DisciplineRequestDto { Name = "  Archery  " }, AdminId);
+            await _service.UpdateDisciplineAsync(DisciplineId, new DisciplineRequestDto { Name = "  Archery  ", Description = "    Discipline of archers.    " }, AdminId);
 
             _disciplineRepository.Verify(r => r.DisciplineExistsByName("Archery", DisciplineId), Times.Once);
         }
@@ -316,9 +323,9 @@ namespace Capstone.Identity.API.Tests.Services
         [TestMethod]
         public async Task UpdateDiscipline_Success_StoresTrimmedName_AndSavesOnce()
         {
-            var discipline = GivenDiscipline(DisciplineId, "Archery");
+            var discipline = GivenDiscipline(DisciplineId, "Archery", "Discipline of archers.");
 
-            var result = await _service.UpdateDisciplineAsync(DisciplineId, new DisciplineRequestDto { Name = "  Marksmanship  " }, AdminId);
+            var result = await _service.UpdateDisciplineAsync(DisciplineId, new DisciplineRequestDto { Name = "  Marksmanship  ", Description = "Discipline of archers." }, AdminId);
 
             Assert.IsTrue(result.Succeeded);
             Assert.AreEqual("Marksmanship", discipline.Name);
@@ -344,7 +351,7 @@ namespace Capstone.Identity.API.Tests.Services
         [TestMethod]
         public async Task DeleteDiscipline_ParticipantsHaveProgress_ReturnsConflict_AndRemovesNothing()
         {
-            GivenDiscipline(DisciplineId, "Swordplay");
+            GivenDiscipline(DisciplineId, "Swordplay", "Discipline of swordsmen.");
             _progressRepository
                 .Setup(r => r.AnyProgressInDisciplineAsync(DisciplineId))
                 .ReturnsAsync(true);
@@ -361,7 +368,7 @@ namespace Capstone.Identity.API.Tests.Services
         [TestMethod]
         public async Task DeleteDiscipline_ChecksProgress_ForThatDiscipline()
         {
-            GivenDiscipline(DisciplineId, "Swordplay");
+            GivenDiscipline(DisciplineId, "Swordplay", "Discipline of swordsmen.");
 
             await _service.DeleteDisciplineAsync(DisciplineId, AdminId);
 
@@ -371,7 +378,7 @@ namespace Capstone.Identity.API.Tests.Services
         [TestMethod]
         public async Task DeleteDiscipline_NoProgress_RemovesAllItsSkills_IncludingArchived()
         {
-            var discipline = GivenDiscipline(DisciplineId, "Swordplay");
+            var discipline = GivenDiscipline(DisciplineId, "Swordplay", "Discipline of swordsmen.");
             var skills = new List<Skill>
             {
                 NewSkill(10, DisciplineId, "Parry"),
@@ -401,7 +408,7 @@ namespace Capstone.Identity.API.Tests.Services
         [TestMethod]
         public async Task DeleteDiscipline_NoProgress_StagesEverything_ThenSavesOnce()
         {
-            GivenDiscipline(DisciplineId, "Swordplay");
+            GivenDiscipline(DisciplineId, "Swordplay", "Discipline of swordsmen.");
             _skillRepository
                 .Setup(r => r.GetAllSkillsInDisciplineAsync(DisciplineId))
                 .ReturnsAsync(new List<Skill> { NewSkill(10, DisciplineId, "Parry") });
@@ -417,7 +424,7 @@ namespace Capstone.Identity.API.Tests.Services
         [TestMethod]
         public async Task DeleteDiscipline_WithNoSkills_StillSucceeds()
         {
-            var discipline = GivenDiscipline(DisciplineId, "Swordplay");
+            var discipline = GivenDiscipline(DisciplineId, "Swordplay", "Discipline of swordsmen.");
 
             var result = await _service.DeleteDisciplineAsync(DisciplineId, AdminId);
 
@@ -435,7 +442,7 @@ namespace Capstone.Identity.API.Tests.Services
         {
             _disciplineRepository
                 .Setup(r => r.GetAllDisciplinesAsync())
-                .ReturnsAsync(new List<Discipline> { NewDiscipline(1, "Archery"), NewDiscipline(2, "Swordplay") });
+                .ReturnsAsync(new List<Discipline> { NewDiscipline(1, "Archery", "Discipline of archers."), NewDiscipline(2, "Swordplay", "Discipline of swordsmen.") });
             _skillRepository
                 .Setup(r => r.GetAllSkillsAsync())
                 .ReturnsAsync(new List<Skill>
@@ -459,7 +466,7 @@ namespace Capstone.Identity.API.Tests.Services
         {
             _disciplineRepository
                 .Setup(r => r.GetAllDisciplinesAsync())
-                .ReturnsAsync(new List<Discipline> { NewDiscipline(1, "Archery"), NewDiscipline(2, "Swordplay") });
+                .ReturnsAsync(new List<Discipline> { NewDiscipline(1, "Archery", "Discipline of archers."), NewDiscipline(2, "Swordplay", "Discipline of swordsmen.") });
             _skillRepository
                 .Setup(r => r.GetAllSkillsAsync())
                 .ReturnsAsync(new List<Skill> { NewSkill(10, 2, "Parry") });
@@ -476,7 +483,7 @@ namespace Capstone.Identity.API.Tests.Services
             // Regression: an early return dropped every discipline when no skills existed
             _disciplineRepository
                 .Setup(r => r.GetAllDisciplinesAsync())
-                .ReturnsAsync(new List<Discipline> { NewDiscipline(1, "Archery"), NewDiscipline(2, "Swordplay") });
+                .ReturnsAsync(new List<Discipline> { NewDiscipline(1, "Archery", "Discipline of archers."), NewDiscipline(2, "Swordplay", "Discipline of swordsmen.") });
 
             var result = await _service.GetCatalogAsync();
 
@@ -490,7 +497,7 @@ namespace Capstone.Identity.API.Tests.Services
         {
             _disciplineRepository
                 .Setup(r => r.GetAllDisciplinesAsync())
-                .ReturnsAsync(new List<Discipline> { NewDiscipline(1, "Swordplay") });
+                .ReturnsAsync(new List<Discipline> { NewDiscipline(1, "Swordplay", "Discipline of swordsmen.") });
             _skillRepository
                 .Setup(r => r.GetAllSkillsAsync())
                 .ReturnsAsync(new List<Skill>
@@ -563,7 +570,7 @@ namespace Capstone.Identity.API.Tests.Services
         [TestMethod]
         public async Task CreateSkill_DuplicateNameInDiscipline_ReturnsConflict_AndDoesNotAdd()
         {
-            GivenDiscipline(DisciplineId, "Swordplay");
+            GivenDiscipline(DisciplineId, "Swordplay", "Discipline of swordsmen.");
             _skillRepository
                 .Setup(r => r.ExistsByNameInDisciplineAsync(DisciplineId, "Parry", It.IsAny<int?>()))
                 .ReturnsAsync(true);
@@ -580,7 +587,7 @@ namespace Capstone.Identity.API.Tests.Services
         public async Task CreateSkill_ChecksDuplicate_UsingTrimmedSkillName_NotDisciplineName()
         {
             // Regression: the duplicate check used the discipline's name instead of the skill's
-            GivenDiscipline(DisciplineId, "Swordplay");
+            GivenDiscipline(DisciplineId, "Swordplay", "Discipline of swordsmen.");
 
             await _service.CreateSkillAsync(SkillRequest(name: "  Parry  "), AdminId);
 
@@ -592,7 +599,7 @@ namespace Capstone.Identity.API.Tests.Services
         public async Task CreateSkill_Success_StoresRequestValues_Trimmed_AndActive()
         {
             // Regression: the skill was stored with the discipline's name
-            GivenDiscipline(DisciplineId, "Swordplay");
+            GivenDiscipline(DisciplineId, "Swordplay", "Discipline of swordsmen.");
 
             var result = await _service.CreateSkillAsync(
                 SkillRequest(name: "  Parry  ", description: "  Deflect a strike.  ", benefits: "  Keeps you alive.  "),
@@ -614,7 +621,7 @@ namespace Capstone.Identity.API.Tests.Services
         [DataRow("   ")]
         public async Task CreateSkill_BlankBenefits_StoredAsNull(string? benefits)
         {
-            GivenDiscipline(DisciplineId, "Swordplay");
+            GivenDiscipline(DisciplineId, "Swordplay", "Discipline of swordsmen.");
 
             await _service.CreateSkillAsync(SkillRequest(benefits: benefits), AdminId);
 
@@ -625,7 +632,7 @@ namespace Capstone.Identity.API.Tests.Services
         [TestMethod]
         public async Task CreateSkill_Success_ReturnsMappedDto()
         {
-            GivenDiscipline(DisciplineId, "Swordplay");
+            GivenDiscipline(DisciplineId, "Swordplay", "Discipline of swordsmen.");
 
             var result = await _service.CreateSkillAsync(SkillRequest(name: "Parry"), AdminId);
 
@@ -642,7 +649,7 @@ namespace Capstone.Identity.API.Tests.Services
         [TestMethod]
         public async Task UpdateSkill_Missing_ReturnsNotFound_AndDoesNotSave()
         {
-            GivenDiscipline(DisciplineId, "Swordplay");
+            GivenDiscipline(DisciplineId, "Swordplay", "Discipline of swordsmen.");
 
             var result = await _service.UpdateSkillAsync(999, SkillRequest(), AdminId);
 
@@ -669,7 +676,7 @@ namespace Capstone.Identity.API.Tests.Services
         public async Task UpdateSkill_DuplicateNameInTargetDiscipline_ReturnsConflict_AndLeavesSkillUnchanged()
         {
             var skill = GivenSkill(SkillId, DisciplineId, "Parry");
-            GivenDiscipline(OtherDisciplineId, "Fencing");
+            GivenDiscipline(OtherDisciplineId, "Fencing", "Discipline of swordsmen.");
             _skillRepository
                 .Setup(r => r.ExistsByNameInDisciplineAsync(OtherDisciplineId, "Parry", SkillId))
                 .ReturnsAsync(true);
@@ -686,7 +693,7 @@ namespace Capstone.Identity.API.Tests.Services
         public async Task UpdateSkill_DuplicateCheck_UsesTargetDiscipline_TrimmedName_AndExcludesItself()
         {
             GivenSkill(SkillId, DisciplineId, "Parry");
-            GivenDiscipline(OtherDisciplineId, "Fencing");
+            GivenDiscipline(OtherDisciplineId, "Fencing", "Discipline of swordsmen.");
 
             await _service.UpdateSkillAsync(SkillId, SkillRequest(name: "  Parry  ", disciplineId: OtherDisciplineId), AdminId);
 
@@ -697,7 +704,7 @@ namespace Capstone.Identity.API.Tests.Services
         public async Task UpdateSkill_Success_UpdatesAllFields_Trimmed_AndSavesOnce()
         {
             var skill = GivenSkill(SkillId, DisciplineId, "Parry");
-            GivenDiscipline(DisciplineId, "Swordplay");
+            GivenDiscipline(DisciplineId, "Swordplay", "Discipline of swordsmen.");
 
             var result = await _service.UpdateSkillAsync(
                 SkillId,
@@ -716,7 +723,7 @@ namespace Capstone.Identity.API.Tests.Services
         public async Task UpdateSkill_MoveToAnotherDiscipline_ChangesDisciplineId()
         {
             var skill = GivenSkill(SkillId, DisciplineId, "Parry");
-            GivenDiscipline(OtherDisciplineId, "Fencing");
+            GivenDiscipline(OtherDisciplineId, "Fencing", "Discipline of swordsmen.");
 
             var result = await _service.UpdateSkillAsync(SkillId, SkillRequest(name: "Parry", disciplineId: OtherDisciplineId), AdminId);
 
@@ -731,7 +738,7 @@ namespace Capstone.Identity.API.Tests.Services
         {
             var skill = GivenSkill(SkillId, DisciplineId, "Parry");
             skill.Benefits = "Old blurb.";
-            GivenDiscipline(DisciplineId, "Swordplay");
+            GivenDiscipline(DisciplineId, "Swordplay", "Discipline of swordsmen.");
 
             await _service.UpdateSkillAsync(SkillId, SkillRequest(benefits: "   "), AdminId);
 
@@ -744,7 +751,7 @@ namespace Capstone.Identity.API.Tests.Services
         public async Task UpdateSkill_NeverChangesIsArchived(bool isArchived)
         {
             var skill = GivenSkill(SkillId, DisciplineId, "Parry", isArchived);
-            GivenDiscipline(DisciplineId, "Swordplay");
+            GivenDiscipline(DisciplineId, "Swordplay", "Discipline of swordsmen.");
 
             var result = await _service.UpdateSkillAsync(SkillId, SkillRequest(name: "Riposte"), AdminId);
 

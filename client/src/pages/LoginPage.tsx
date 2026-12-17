@@ -124,7 +124,15 @@ function LoginPage() {
                   {showPassword ? "Hide" : "Show"}
                 </button>
               </div>
-            </div>
+            </div>  
+
+            <p className="auth-register">
+              <Link to="/forgot-password">Forgot password?</Link>
+            </p>
+
+            <p className="auth-register">
+              <Link to="/resend-confirmation">Resend confirmation email</Link>
+            </p>
 
             <button
               className="auth-submit"

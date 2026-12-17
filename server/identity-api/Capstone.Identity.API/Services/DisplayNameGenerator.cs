@@ -13,7 +13,7 @@ namespace Capstone.Identity.API.Services
 
         public string GenerateDisplayName(DisplayNameSalutations salutation, string firstName, DisplayNameModifiers modifier)
         {
-            var displayName = $"{salutation.ToDisplayText()}, {firstName.Trim()} {modifier.ToDisplayText()}";
+            var displayName = $"{salutation.ToDisplayText()} {firstName.Trim()} {modifier.ToDisplayText()}";
 
             return displayName;
         }

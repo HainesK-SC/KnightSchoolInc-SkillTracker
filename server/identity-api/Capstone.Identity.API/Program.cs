@@ -1,17 +1,22 @@
 using Capstone.Identity.API.Auth;
 using Capstone.Identity.API.Common;
+using Capstone.Identity.API.Config;
 using Capstone.Identity.API.Data;
 using Capstone.Identity.API.Data.Seeding;
+using Capstone.Identity.API.Mail;
 using Capstone.Identity.API.Models;
 using Capstone.Identity.API.Repositories;
 using Capstone.Identity.API.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Amazon.SimpleEmailV2;
 
 namespace Capstone.Identity.API
 { 
@@ -50,7 +55,12 @@ namespace Capstone.Identity.API
             // Registering and Configuring Identity
             builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
             {
-                options.SignIn.RequireConfirmedAccount = false;
+                options.Password.RequiredLength = 10;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireDigit = true;
+                options.Password.RequireNonAlphanumeric = true;
+                options.SignIn.RequireConfirmedAccount = true;
                 options.User.RequireUniqueEmail = false; // this is done for null dummy accounts not throwing errors
                 options.Lockout.MaxFailedAccessAttempts = 5;
             })
@@ -104,6 +114,11 @@ namespace Capstone.Identity.API
                     .Build();
             });
 
+            builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+            {
+                options.TokenLifespan = TimeSpan.FromMinutes(15);
+            });
+
             // Defining CORS policy
             const string FrontendCorsPolicy = "Frontend";
 
@@ -150,30 +165,108 @@ namespace Capstone.Identity.API
             builder.Services.AddScoped<IEventSkillProgressService, EventSkillProgressService>();
             builder.Services.AddScoped<IPlaceholderService, PlaceholderService>();
 
-            var app = builder.Build();
+            builder.Services
+                .AddOptions<EmailOptions>()
+                .Bind(builder.Configuration.GetSection(EmailOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
 
-            // Applying database migrations
-            await DatabaseMigrator.MigrateIfEnabledAsync(app);
+            builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 
-            // Identity Seeding
-            await IdentitySeeder.SeedAsync(app.Services);
+            builder.Services
+                .AddOptions<AppOptions>()
+                .Bind(builder.Configuration.GetSection(AppOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
 
-            // Configure the HTTP request pipeline.
-            if (app.Environment.IsDevelopment())
+            builder.Services.AddSingleton<EmailTemplates>();
+
+            builder.Services.AddDataProtection()
+                .PersistKeysToDbContext<AppDbContext>()
+                .SetApplicationName("KnightSchool");
+
+            // Rate-limiting for email sending based on IP
+            // This was completely at the behest of AI when it reviewed my code.
+
+            builder.Services.AddRateLimiter(options =>
             {
-                app.MapOpenApi();
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+                // Up to 5 email-sending requests per IP address every 15 minutes
+                options.AddPolicy("email-sending", httpContext =>
+                {
+                    var clientIp = "unknown";
+                    if (httpContext.Connection.RemoteIpAddress is not null)
+                    {
+                        clientIp = httpContext.Connection.RemoteIpAddress.ToString();
+                    }
+
+                    return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 5,
+                        Window = TimeSpan.FromMinutes(15),
+                        QueueLimit = 0
+                    });
+                });
+            });
+
+            builder.Services.AddOptions<EmailOptions>()
+                .Bind(builder.Configuration.GetSection(EmailOptions.SectionName))
+                .ValidateDataAnnotations()
+                .Validate(options =>
+                {
+                    if (options.Provider != EmailProvider.Smtp)
+                    {
+                        return true;
+                    }
+                    if (string.IsNullOrWhiteSpace(options.Host))
+                    {
+                        return false;
+                    }
+                    return options.Port > 0 && options.Port <= 65535;
+                }, "Email:Host and a valid Email:Port are required when Email:Provider is Smtp.")
+                .ValidateOnStart();
+
+                // Pick the sender once, at startup
+                var emailProvider = builder.Configuration.GetValue<EmailProvider>("Email:Provider");
+
+                if (emailProvider == EmailProvider.Ses)
+                {
+                    // No arguments: the SDK finds credentials (the instance role) and the region (AWS_REGION) itself
+                    builder.Services.AddSingleton<IAmazonSimpleEmailServiceV2>(_ => new AmazonSimpleEmailServiceV2Client());
+                    builder.Services.AddScoped<IEmailSender, SesEmailSender>();
+                }
+                else
+                {
+                    builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+                }
+
+                var app = builder.Build();
+
+                // Applying database migrations
+                await DatabaseMigrator.MigrateIfEnabledAsync(app);
+
+                // Identity Seeding
+                await IdentitySeeder.SeedAsync(app.Services);
+
+                // Configure the HTTP request pipeline.
+                if (app.Environment.IsDevelopment())
+                {
+                    app.MapOpenApi();
+                }
+
+                app.UseHttpsRedirection();
+
+                app.UseExceptionHandler();
+                app.UseCors(FrontendCorsPolicy);
+                app.UseAuthentication();
+                app.UseAuthorization();
+
+                app.UseRateLimiter();
+
+                app.MapControllers();
+
+                app.Run();
             }
-
-            app.UseHttpsRedirection();
-
-            app.UseExceptionHandler();
-            app.UseCors(FrontendCorsPolicy);
-            app.UseAuthentication();
-            app.UseAuthorization();
-
-            app.MapControllers();
-
-            app.Run();
         }
-    }
-}
+        }

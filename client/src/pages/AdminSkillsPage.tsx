@@ -61,6 +61,7 @@ function AdminSkillsPage() {
           return {
             disciplineId: discipline.disciplineId,
             name: discipline.name,
+            description: discipline.description,
             skills: matchingCatalogueDiscipline?.skills ?? [],
           };
         });
