@@ -24,7 +24,7 @@ namespace Capstone.Identity.API.Tests.Services
         [TestMethod]
         public async Task GenerateDisplayNameGeneratesCorrectDisplayName()
         {
-            var expectedResult = "Sir, Kyle the Brave";
+            var expectedResult = "Sir Kyle the Brave";
 
             var actualResult = _nameGenerator.GenerateDisplayName(API.Enums.DisplayNameSalutations.Sir, "Kyle", API.Enums.DisplayNameModifiers.TheBrave);
 
@@ -34,7 +34,7 @@ namespace Capstone.Identity.API.Tests.Services
         [TestMethod]
         public async Task GenerateDisplayNameTrimsFirstName()
         {
-            var expectedResult = "Sir, Kyle the Brave";
+            var expectedResult = "Sir Kyle the Brave";
 
             var actualResult = _nameGenerator.GenerateDisplayName(API.Enums.DisplayNameSalutations.Sir, "    Kyle  ", API.Enums.DisplayNameModifiers.TheBrave);
 
