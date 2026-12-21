@@ -29,7 +29,7 @@ resource "aws_vpc" "production_vpc" {
 resource "aws_subnet" "public" {
   vpc_id            = aws_vpc.production_vpc.id     # a reference, no quotes
   cidr_block        = "10.0.0.0/25"
-  availability_zone = "us-east-1a"
+  availability_zone = "ca-central-1"
 
   tags = { Name = "knightschool-public" }
 }
@@ -189,3 +189,4 @@ output "site_dns_record" {
     value = aws_eip.app.public_ip
   }
 }
+
