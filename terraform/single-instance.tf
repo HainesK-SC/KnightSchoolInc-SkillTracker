@@ -112,7 +112,7 @@ resource "aws_instance" "knightschool_app" {
   instance_type          = "t3.medium"
   subnet_id              = aws_subnet.public.id
   vpc_security_group_ids = [aws_security_group.app.id]
-  iam_instance_profile   = "LabInstanceProfile"     # Learner Lab's; your account will create its own
+  iam_instance_profile   = aws_iam_instance_profile.app.name
 
   root_block_device {
     volume_size = 30
