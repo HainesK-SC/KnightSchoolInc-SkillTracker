@@ -21,4 +21,10 @@ if ! grep -q 'HOME/bin' "$HOME/.bashrc"; then
   echo 'export PATH="$HOME/bin:$PATH"' >> "$HOME/.bashrc"
 fi
 export PATH="$HOME/bin:$PATH"
+
+if ! grep -q 'TF_DATA_DIR' "$HOME/.bashrc"; then
+  echo 'export TF_DATA_DIR=/tmp/terraform-data' >> "$HOME/.bashrc"
+fi
+export TF_DATA_DIR=/tmp/terraform-data
+
 terraform version
