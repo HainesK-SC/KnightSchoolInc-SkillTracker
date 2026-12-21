@@ -45,7 +45,6 @@ services:
       Email__Provider: ${EMAIL_PROVIDER:-Ses}
       AWS_REGION: ${AWS_REGION:?Set AWS_REGION in .env}
       Email__Host: ${EMAIL_HOST:-}
-      Email__Port: ${EMAIL_PORT:-587}
     depends_on:
       db:
         condition: service_healthy
