@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# =============================================================================
+# ============================================================================
 # Knight School - EC2 bootstrap script
 #
 # Prepares a fresh Ubuntu 24.04 (x86_64) EC2 instance to run the app stack:
