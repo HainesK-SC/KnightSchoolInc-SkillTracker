@@ -29,7 +29,7 @@ resource "aws_vpc" "production_vpc" {
 resource "aws_subnet" "public" {
   vpc_id            = aws_vpc.production_vpc.id     # a reference, no quotes
   cidr_block        = "10.0.0.0/25"
-  availability_zone = "ca-central-1"
+  availability_zone = "ca-central-1a"
 
   tags = { Name = "knightschool-public" }
 }
