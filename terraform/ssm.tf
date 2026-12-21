@@ -1,3 +1,4 @@
+
 # Generated once and kept in state. Never regenerate SA_PASSWORD after the
 # database exists: SQL Server only reads it when the volume is first created.
 resource "random_password" "sa" {
@@ -25,6 +26,7 @@ locals {
   plain_settings = {
     DOMAIN              = var.domain
     IMAGE_PREFIX        = var.image_prefix
+    IMAGE_TAG           = local.image_tag
     ADMIN_EMAIL         = var.admin_email
     EMAIL_HOST          = var.email_host
     EMAIL_PORT          = var.email_port
