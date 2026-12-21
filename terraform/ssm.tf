@@ -25,7 +25,6 @@ locals {
   plain_settings = {
     DOMAIN              = var.domain
     IMAGE_PREFIX        = var.image_prefix
-    IMAGE_TAG           = var.image_tag
     ADMIN_EMAIL         = var.admin_email
     EMAIL_HOST          = var.email_host
     EMAIL_PORT          = var.email_port
