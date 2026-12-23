@@ -31,18 +31,47 @@ services:
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       ConnectionStrings__DefaultConnection: "Server=db,1433;Database=KnightSchool;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
       Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env}
-      AdminSeed__Email: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
-      AdminSeed__Password: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      Admin1Seed__Email: ${ADMIN_EMAIL}
+      Admin1Seed__Password: ${ADMIN_PASSWORD}
+      Admin2Seed__Email: ${ADMIN2_EMAIL}
+      Admin2Seed__Password: ${ADMIN2_PASSWORD}
+      Admin3Seed__Email: ${ADMIN_EMAIL}
+      Admin3Seed__Password: ${ADMIN3_PASSWORD}
+      Instructor1Seed__Email: ${INSTRUCTOR1_EMAIL}
+      Instructor1Seed__Password: ${INSTRUCTOR1_PASSWORD}
+      Instructor2Seed__Email: ${INSTRUCTOR2_EMAIL}
+      Instructor2Seed__Password: ${INSTRUCTOR2_PASSWORD}
+      Instructor3Seed__Email: ${INSTRUCTOR3_EMAIL}
+      Instructor3Seed__Password: ${INSTRUCTOR3_PASSWOR}
+      User1Seed__Email: ${USER1_EMAIL}
+      User1Seed__Password: ${USER1_PASSWORD}
+      User2Seed__Email: ${USER2_EMAIL}
+      User2Seed__Password: ${USER2_PASSWORD}
+      User3Seed__Email: ${USER3_EMAIL}
+      User3Seed__Password: ${USER3_PASSWORD}
+      PendingActivation1__Email: ${PENDING_ACTIVATION1_EMAIL}
+      PendingActivation1__Password: ${PENDING_ACTIVATION1_PASSWORD}
+      PendingActivation2__Email: ${PENDING_ACTIVATION2_EMAIL}
+      PendingActivation2__Password: ${PENDING_ACTIVATION2_PASSWORD}
+      PendingActivation3__Email: ${PENDING_ACTIVATION3_EMAIL}
+      PendingActivation3__Password: ${PENDING_ACTIVATION3_PASSWORD}
+      Placeholder1__Email: ${PLACEHOLDER1_EMAIL}
+      Placeholer1__Password: ${PLACEHOLDER1_PASSWORD}
+      Placeholder2__Email: ${PLACEHOLDER2_EMAIL}
+      Placeholer2__Password: ${PLACEHOLDER2_PASSWORD}
+      Placeholder3__Email: ${PLACEHOLDER3_EMAIL}
+      Placeholer3__Password: ${PLACEHOLDER3_PASSWORD}
       Database__ApplyMigrationsOnStartup: "true"
-      # Left side = the app's config key (Section__Property); right side = the .env name
-      Email__Host: ${EMAIL_HOST:?Set EMAIL_HOST in .env}
+      Email__Host: ${EMAIL_HOST}
       Email__Port: ${EMAIL_PORT:-587}
       Email__SecurityType: ${EMAIL_SECURITY_TYPE:-StartTls}
-      Email__Username: ${EMAIL_USERNAME:-}
-      Email__Password: ${EMAIL_PASSWORD:-}
+      Email__Username: ${EMAIL_USERNAME}
+      Email__Password: ${EMAIL_PASSWORD}
       Email__FromName: ${EMAIL_FROM_NAME:-Knight School Inc.}
-      Email__FromAddress: ${EMAIL_FROM_ADDRESS:?Set EMAIL_FROM_ADDRESS in .env}
-      App__FrontendBaseUrl: https://${DOMAIN:?Set DOMAIN in .env}
+      Email__FromAddress: ${EMAIL_FROM_ADDRESS}
+      App__FrontendBaseUrl: https://${DOMAIN}
+      Email__Provider: ${EMAIL_PROVIDER:-Ses}
+      AWS_REGION: ${AWS_REGION}
     depends_on:
       db:
         condition: service_healthy

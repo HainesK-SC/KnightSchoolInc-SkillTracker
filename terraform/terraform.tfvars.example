@@ -3,7 +3,7 @@ image_prefix        = "ghcr.io/hainesk-sc/knightschool"
 admin_email         = "admin@example.com"
 admin_password      = "CHANGE_ME"
 github_repo         = HainesK-SC/KnightSchoolInc-SkillTracker"
-aws_profile         = "personal"
+aws_profile         = "" # leave blank for CloudShell
 aws_region          = "ca-central-1"
 app_version         = "v1.0.0"
 
